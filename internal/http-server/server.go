@@ -39,8 +39,17 @@ func New(log *slog.Logger, cfg *config.Config) (*Server, error) {
 		return nil, fmt.Errorf("%s: failed to create filesystem: %w", op, err)
 	}
 
-	router.Post("/", save.New(log, cfg.Files, storage.FilesRepository))
-	router.Delete("/{name}", delete2.New(log, storage.FilesRepository))
+	router.Route("/", func(r chi.Router) {
+		r.Use(middleware.BasicAuth("file-server", map[string]string{
+			cfg.HTTPServer.Login: cfg.HTTPServer.Password,
+		}))
+
+		router.Post("/", save.New(log, cfg.Files, storage.FilesRepository))
+		router.Delete("/{name}", delete2.New(log, storage.FilesRepository))
+	})
+
+	fs := http.FileServer(http.Dir(cfg.Files.BasePath))
+	router.Handle("/files/*", http.StripPrefix("/files/", fs))
 
 	srv := &http.Server{
 		Addr:         cfg.Address,
