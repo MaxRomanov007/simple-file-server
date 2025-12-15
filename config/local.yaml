@@ -6,3 +6,11 @@ http_server:
   login: "user"
   password: "password"
 files:
+  base_path: "./uploads"
+  max_size: 3145728 # 3MB
+  form_field_name: "file"
+  allowed_types:
+    - image/png
+    - image/jpeg
+    - image/webp
+    - image/avif

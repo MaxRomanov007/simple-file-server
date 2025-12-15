@@ -24,6 +24,10 @@ type HTTPServer struct {
 }
 
 type Files struct {
+	BasePath      string   `yaml:"base_path" env-default:"./uploads"`
+	MaxSize       int64    `yaml:"max_size" env-default:"10485760"`
+	FormFieldName string   `yaml:"form_field_name" env-default:"file"`
+	AllowedTypes  []string `yaml:"allowed_types"`
 }
 
 func MustLoad() *Config {

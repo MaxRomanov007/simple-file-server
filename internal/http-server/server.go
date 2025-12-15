@@ -3,13 +3,16 @@ package httpServer
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"simple-file-server/internal/config"
+	"simple-file-server/internal/http-server/handlers/files/save"
 	mwLogger "simple-file-server/internal/http-server/middlewares/logger"
 	"simple-file-server/internal/lib/logger/sl"
+	"simple-file-server/internal/storage/filesystem"
 	"syscall"
 	"time"
 
@@ -22,12 +25,21 @@ type Server struct {
 	srv *http.Server
 }
 
-func New(log *slog.Logger, cfg config.HTTPServer) *Server {
+func New(log *slog.Logger, cfg *config.Config) (*Server, error) {
+	const op = "http-server.New"
+
 	router := chi.NewRouter()
 	router.Use(middleware.RequestID)
 	router.Use(mwLogger.New(log))
 	router.Use(middleware.Recoverer)
 	router.Use(middleware.URLFormat)
+
+	storage, err := filesystem.New(cfg.Files.BasePath)
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to create filesystem: %w", op, err)
+	}
+
+	router.Post("/", save.New(log, cfg.Files, storage.FilesRepository))
 
 	srv := &http.Server{
 		Addr:         cfg.Address,
@@ -37,7 +49,7 @@ func New(log *slog.Logger, cfg config.HTTPServer) *Server {
 		IdleTimeout:  cfg.IdleTimeout,
 	}
 
-	return &Server{log, srv}
+	return &Server{log, srv}, nil
 }
 
 func (s *Server) Start() {
