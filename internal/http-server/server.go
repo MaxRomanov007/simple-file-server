@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"simple-file-server/internal/config"
+	delete2 "simple-file-server/internal/http-server/handlers/files/delete"
 	"simple-file-server/internal/http-server/handlers/files/save"
 	mwLogger "simple-file-server/internal/http-server/middlewares/logger"
 	"simple-file-server/internal/lib/logger/sl"
@@ -32,7 +33,6 @@ func New(log *slog.Logger, cfg *config.Config) (*Server, error) {
 	router.Use(middleware.RequestID)
 	router.Use(mwLogger.New(log))
 	router.Use(middleware.Recoverer)
-	router.Use(middleware.URLFormat)
 
 	storage, err := filesystem.New(cfg.Files.BasePath)
 	if err != nil {
@@ -40,6 +40,7 @@ func New(log *slog.Logger, cfg *config.Config) (*Server, error) {
 	}
 
 	router.Post("/", save.New(log, cfg.Files, storage.FilesRepository))
+	router.Delete("/{name}", delete2.New(log, storage.FilesRepository))
 
 	srv := &http.Server{
 		Addr:         cfg.Address,

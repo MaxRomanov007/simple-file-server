@@ -6,6 +6,7 @@ import (
 	"mime/multipart"
 	"os"
 	"path/filepath"
+	"simple-file-server/internal/storage"
 	"strings"
 
 	"github.com/google/uuid"
@@ -23,13 +24,7 @@ func (r *Repository) Save(file multipart.File, originalName string) (string, err
 	const op = "storage.filesystem.files.save"
 
 	newName := generateFileName(originalName)
-
-	basePathAbs, err := filepath.Abs(r.basePath)
-	if err != nil {
-		return "", fmt.Errorf("%s: failed to get absolute base path: %w", op, err)
-	}
-
-	dstPath := filepath.Join(basePathAbs, newName)
+	dstPath := filepath.Join(r.basePath, newName)
 	dst, err := os.Create(dstPath)
 	if err != nil {
 		return "", fmt.Errorf("%s: failed to create file %s: %w", op, newName, err)
@@ -50,4 +45,19 @@ func generateFileName(originalName string) string {
 	filename := strings.Replace(uid, "-", "", -1)
 
 	return filename + ext
+}
+
+func (r *Repository) Delete(name string) error {
+	const op = "storage.filesystem.files.delete"
+
+	dstPath := filepath.Join(r.basePath, name)
+	if err := os.Remove(dstPath); err != nil {
+		if os.IsNotExist(err) {
+			return storage.ErrFileNotFound
+		}
+
+		return fmt.Errorf("%s: failed to delete file %s: %w", op, name, err)
+	}
+
+	return nil
 }

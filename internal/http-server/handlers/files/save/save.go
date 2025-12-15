@@ -26,11 +26,9 @@ func New(log *slog.Logger, cfg config.Files, saver FileSaver) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		const op = "handlers.files.save"
 
-		ctx := r.Context()
-
 		log = log.With(
 			slog.String(sl.OpLogKey, op),
-			slog.String(sl.RequestIdLogKey, middleware.GetReqID(ctx)),
+			slog.String(sl.RequestIdLogKey, middleware.GetReqID(r.Context())),
 		)
 
 		err := r.ParseMultipartForm(10 << 20)

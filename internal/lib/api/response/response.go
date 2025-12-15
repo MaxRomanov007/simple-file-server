@@ -8,6 +8,7 @@ type Response struct {
 const (
 	StatusOK = iota
 	StatusBadRequest
+	StatusNotFound
 	StatusInternalError
 )
 
@@ -20,6 +21,13 @@ func OK() Response {
 func BadRequest(msg string) Response {
 	return Response{
 		Status: StatusBadRequest,
+		Error:  msg,
+	}
+}
+
+func NotFound(msg string) Response {
+	return Response{
+		Status: StatusNotFound,
 		Error:  msg,
 	}
 }
