@@ -1,55 +1,18 @@
 package main
 
 import (
-	"log/slog"
-	"os"
 	"simple-file-server/internal/config"
-	"simple-file-server/internal/lib/logger/handlers/slogpretty"
-)
-
-const (
-	envLocal = "local"
-	envDev   = "dev"
-	envProd  = "prod"
+	httpServer "simple-file-server/internal/http-server"
+	"simple-file-server/internal/utils/logger"
 )
 
 func main() {
 	cfg := config.MustLoad()
-	log := setupLogger(cfg.Env)
+	log := logger.SetupLogger(cfg.Env)
 
-	log.Info("starting server")
+	log.Info("starting file server")
 	log.Debug("debug messages are enabled")
-}
 
-func setupLogger(env string) *slog.Logger {
-	var log *slog.Logger
-
-	switch env {
-	case envLocal:
-		log = setupPrettySlog()
-	case envDev:
-		log = slog.New(slog.NewJSONHandler(
-			os.Stdout,
-			&slog.HandlerOptions{Level: slog.LevelDebug},
-		))
-	case envProd:
-		log = slog.New(slog.NewJSONHandler(
-			os.Stdout,
-			&slog.HandlerOptions{Level: slog.LevelInfo},
-		))
-	}
-
-	return log
-}
-
-func setupPrettySlog() *slog.Logger {
-	opts := slogpretty.PrettyHandlerOptions{
-		SlogOpts: &slog.HandlerOptions{
-			Level: slog.LevelDebug,
-		},
-	}
-
-	handler := opts.NewPrettyHandler(os.Stdout)
-
-	return slog.New(handler)
+	srv := httpServer.New(log, cfg.HTTPServer)
+	srv.Start()
 }
