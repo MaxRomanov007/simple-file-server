@@ -19,6 +19,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
 )
 
 type Server struct {
@@ -34,12 +35,23 @@ func New(log *slog.Logger, cfg *config.Config) (*Server, error) {
 	router.Use(mwLogger.New(log))
 	router.Use(middleware.Recoverer)
 
+	router.Use(cors.Handler(cors.Options{
+		// AllowedOrigins:   []string{"https://foo.com"}, // Use this to allow specific origin hosts
+		AllowedOrigins: []string{"https://*", "http://*"},
+		// AllowOriginFunc:  func(r *http.Request, origin string) bool { return true },
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+		ExposedHeaders:   []string{"Link"},
+		AllowCredentials: false,
+		MaxAge:           300, // Maximum value not ignored by any of major browsers
+	}))
+
 	storage, err := filesystem.New(cfg.Files.BasePath)
 	if err != nil {
 		return nil, fmt.Errorf("%s: failed to create filesystem: %w", op, err)
 	}
 
-	router.Route("/files/", func(r chi.Router) {
+	router.Route("/files", func(r chi.Router) {
 		r.Use(middleware.BasicAuth("file-server", map[string]string{
 			cfg.HTTPServer.Login: cfg.HTTPServer.Password,
 		}))
